@@ -192,7 +192,9 @@ theorem egf_differential_equation :
     intro i hi
     have hle : i + 1 ≤ m + 1 := by simpa using Finset.mem_range.mp hi
     have hidx : m + 1 - (i + 1) + 1 = m + 1 - i := by omega
-    simp only [Nat.cast_mul, coeff_egf_derivative, egf, coeff_mk, hidx]
+    rw [show coeff (m + 1 - (i + 1)) (derivative ℚ egf) = _ from
+      coeff_egf_derivative (m + 1 - (i + 1))]
+    simp only [Nat.cast_mul, hidx]
     calc
       _ = (a (i + 1) : ℚ) * (a (m + 1 - i) : ℚ) *
           ((m + 1).choose (i + 1) / ((m + 1).factorial : ℚ)) := by ring
@@ -201,6 +203,7 @@ theorem egf_differential_equation :
         ring
 
 end KurkovEGF
+
 
 
 
