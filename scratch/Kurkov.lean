@@ -185,7 +185,9 @@ theorem egf_differential_equation :
       (a (m + 1) : ℚ) / ((m + 1).factorial : ℚ) + _
     rw [a.eq_3, Nat.cast_add, Nat.cast_sum, add_div, Finset.sum_div]
     congr 1
-    rw [Fin.sum_univ_eq_sum_range]
+    rw [Fin.sum_univ_eq_sum_range (fun i : ℕ =>
+      (((m + 1).choose (i + 1) * a (i + 1) * a (m + 1 - i) : ℕ) : ℚ) /
+        ((m + 1).factorial : ℚ))]
     apply Finset.sum_congr rfl
     intro i hi
     have hle : i + 1 ≤ m + 1 := by simpa using Finset.mem_range.mp hi
@@ -199,6 +201,7 @@ theorem egf_differential_equation :
         ring
 
 end KurkovEGF
+
 
 
 
@@ -231,6 +234,8 @@ theorem subst_constant (f : PowerSeries ℚ) :
   have h := constantCoeff_subst_eq_zero egf_zero (f - C f.constantCoeff) hf
   change PowerSeries.constantCoeff ((f - C f.constantCoeff).subst egf) = 0 at h
   rw [subst_sub hsub, map_sub, subst_C] at h
+  change PowerSeries.constantCoeff (f.subst egf) -
+    PowerSeries.constantCoeff (C f.constantCoeff) = 0 at h
   simpa using sub_eq_zero.mp h
 
 theorem jets_iterate (n : ℕ) :
@@ -297,5 +302,6 @@ theorem solution_body (n : ℕ) (hn : 1 < n) :
     exact_mod_cast hh
 
 end KurkovProof
+
 
 
