@@ -99,7 +99,7 @@ theorem kernel_expanded : kernel = 1 + C 2 * X * rowsC 0 := by
     simp [kernel, add_mul, mul_assoc, rowsC, A379460]
   | succ k =>
     simp [kernel, add_mul, mul_assoc, rowsC, A379460, coeff_succ_X_mul,
-      coeff_C_mul, coeff_one]
+      coeff_C_mul, coeff_one, one_add_one_eq_two]
 
 theorem kernel_rowsB_coeff (n k : ℕ) :
     coeff (k + 1) (kernel * rowsB n) =
@@ -108,8 +108,9 @@ theorem kernel_rowsB_coeff (n k : ℕ) :
       kernel * rowsB n = rowsB n + C 2 * (X * (rowsB n * rowsC 0)) := by
     rw [kernel_expanded]
     ring
-  rw [h, map_add, coeff_C_mul, coeff_succ_X_mul, coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ]
+  rw [h, map_add, coeff_C_mul, coeff_succ_X_mul, coeff_mul]
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
+    coeff i (rowsB n) * coeff j (rowsC 0))]
   simp [rowsC, A379460]
 
 theorem rowsB_step (n : ℕ) :
@@ -126,6 +127,8 @@ theorem rowsB_step (n : ℕ) :
   <;> ring
 
 end KurkovRows
+
+
 
 
 
@@ -169,10 +172,13 @@ theorem egf_differential_equation :
   change coeff n (derivative ℚ egf) = coeff n (1 + egf + egf * derivative ℚ egf)
   cases n with
   | zero =>
-    simp [coeff_egf_derivative, egf, a, coeff_mul]
+    rw [coeff_egf_derivative]
+    simp [egf, a, coeff_mul]
   | succ m =>
     rw [map_add, map_add, coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
-      coeff_egf_derivative, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ]
+      coeff_egf_derivative, coeff_mul]
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
+      coeff i egf * coeff j (derivative ℚ egf))]
     rw [Finset.sum_range_succ']
     simp only [egf, coeff_mk, a.eq_1, Nat.cast_zero, zero_div, zero_mul, add_zero]
     change (a (m + 2) : ℚ) / ((m + 1).factorial : ℚ) =
@@ -193,6 +199,7 @@ theorem egf_differential_equation :
         ring
 
 end KurkovEGF
+
 
 
 
@@ -218,10 +225,11 @@ theorem egf_ode : egf.derivativeFun = kernel.subst egf := by
   linear_combination egf_differential_equation
 
 theorem subst_constant (f : PowerSeries ℚ) :
-    (f.subst egf).constantCoeff = f.constantCoeff := by
+    PowerSeries.constantCoeff (f.subst egf) = f.constantCoeff := by
   have hsub := HasSubst.of_constantCoeff_zero' egf_zero
   have hf : (f - C f.constantCoeff).constantCoeff = 0 := by simp
-  have h := constantCoeff_subst_eq_zero egf_zero hf
+  have h := constantCoeff_subst_eq_zero egf_zero (f - C f.constantCoeff) hf
+  change PowerSeries.constantCoeff ((f - C f.constantCoeff).subst egf) = 0 at h
   rw [subst_sub hsub, map_sub, subst_C] at h
   simpa using sub_eq_zero.mp h
 
@@ -229,7 +237,9 @@ theorem jets_iterate (n : ℕ) :
     jets egf n = (derivativeFun (R := ℚ))^[n + 1] egf := by
   induction n with
   | zero => simp [jets]
-  | succ n ih => rw [jets, ih, Function.iterate_succ_apply']
+  | succ n ih =>
+    rw [jets, ih]
+    exact (Function.iterate_succ_apply' derivativeFun (n + 1) egf).symm
 
 theorem differences_transport (n : ℕ) : differences n = transport kernel n := by
   induction n with
@@ -257,7 +267,8 @@ theorem row_value (n : ℕ) :
   have h := congrArg (fun f : PowerSeries ℚ => f.constantCoeff)
     (jets_eq egf kernel egf_zero egf_ode n)
   have hc : kernel.constantCoeff = 1 := by
-    simp [kernel, rowsC, A379460, ← coeff_zero_eq_constantCoeff_apply]
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    simp [kernel, add_mul, rowsC, A379460]
   rw [jets_iterate, subst_constant, map_mul, hc, one_mul] at h
   have hd := constantCoeff_iterate_derivative egf (n + 1)
   change ((derivativeFun (R := ℚ))^[n + 1] egf).constantCoeff =
@@ -278,10 +289,13 @@ theorem solution_body (n : ℕ) (hn : 1 < n) :
   rw [row_value, show n - 2 + 1 + 1 = n by omega] at hB
   rw [row_value, show n - 1 + 1 = n by omega] at hC
   refine ⟨?_, ?_⟩
-  · simpa [rowsB, ← coeff_zero_eq_constantCoeff_apply] using hB
+  · rw [← coeff_zero_eq_constantCoeff_apply] at hB
+    simpa [rowsB] using hB
   · have hh : (A379460 (n - 1) 0 : ℚ) = (a n : ℚ) := by
-      simpa [differences, rowsC, ← coeff_zero_eq_constantCoeff_apply, sub_mul] using hC
+      rw [← coeff_zero_eq_constantCoeff_apply] at hC
+      simpa [differences, rowsC, sub_mul] using hC
     exact_mod_cast hh
 
 end KurkovProof
+
 
