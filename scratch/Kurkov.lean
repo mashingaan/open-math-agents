@@ -82,3 +82,70 @@ theorem kernel_mul_differences (n : ℕ) :
 
 end KurkovRows
 
+
+
+namespace KurkovEGF
+
+open PowerSeries
+open OMA.S_oeis_a006351
+
+noncomputable def egf : PowerSeries ℚ :=
+  PowerSeries.mk fun k => (a k : ℚ) / (k.factorial : ℚ)
+
+theorem egf_zero : egf.constantCoeff = 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply]
+  simp [egf, a]
+
+theorem coeff_egf_derivative (n : ℕ) :
+    coeff n (derivative ℚ egf) =
+      (a (n + 1) : ℚ) / (n.factorial : ℚ) := by
+  rw [coeff_derivative]
+  simp only [egf, coeff_mk, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  have hn : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_ne_zero n)
+  have hs : (n : ℚ) + 1 ≠ 0 := by positivity
+  field_simp
+
+theorem choose_scaled (m k : ℕ) (hk : k ≤ m) :
+    (m.choose k : ℚ) / (m.factorial : ℚ) =
+      1 / ((k.factorial : ℚ) * ((m - k).factorial : ℚ)) := by
+  have hm : (m.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_ne_zero m)
+  have h₁ : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_ne_zero k)
+  have h₂ : ((m - k).factorial : ℚ) ≠ 0 := by
+    exact_mod_cast (Nat.factorial_ne_zero (m - k))
+  have h : (m.choose k : ℚ) * (k.factorial : ℚ) * ((m - k).factorial : ℚ) =
+      (m.factorial : ℚ) := by
+    exact_mod_cast (Nat.choose_mul_factorial_mul_factorial hk)
+  field_simp
+  simpa [mul_assoc] using h
+
+theorem egf_differential_equation :
+    derivative ℚ egf = 1 + egf + egf * derivative ℚ egf := by
+  ext n
+  change coeff n (derivative ℚ egf) = coeff n (1 + egf + egf * derivative ℚ egf)
+  cases n with
+  | zero =>
+    simp [coeff_egf_derivative, egf, a, coeff_mul]
+  | succ m =>
+    rw [map_add, map_add, coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
+      coeff_egf_derivative, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ]
+    rw [Finset.sum_range_succ']
+    simp only [egf, coeff_mk, a.eq_1, Nat.cast_zero, zero_div, zero_mul, add_zero]
+    change (a (m + 2) : ℚ) / ((m + 1).factorial : ℚ) =
+      (a (m + 1) : ℚ) / ((m + 1).factorial : ℚ) + _
+    rw [a.eq_3, Nat.cast_add, Nat.cast_sum, add_div, Finset.sum_div]
+    congr 1
+    rw [Fin.sum_univ_eq_sum_range]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hle : i + 1 ≤ m + 1 := by simpa using Finset.mem_range.mp hi
+    have hidx : m + 1 - (i + 1) + 1 = m + 1 - i := by omega
+    simp only [Nat.cast_mul, coeff_egf_derivative, egf, coeff_mk, hidx]
+    calc
+      _ = (a (i + 1) : ℚ) * (a (m + 1 - i) : ℚ) *
+          ((m + 1).choose (i + 1) / ((m + 1).factorial : ℚ)) := by ring
+      _ = _ := by
+        rw [choose_scaled _ _ hle]
+        ring
+
+end KurkovEGF
+
