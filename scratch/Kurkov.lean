@@ -52,7 +52,7 @@ theorem differences_step (n : ℕ) :
   rw [coeff_derivative]
   cases k with
   | zero =>
-    simp [differences, rowsC, add_mul, sub_mul, coeff_succ_X_mul, A379460]
+    simp [differences, rowsC, add_mul, sub_mul, coeff_succ_X_mul, A379460, add_comm]
   | succ k =>
     simp only [differences, rowsC, add_mul, sub_mul, map_sub, map_add, one_mul,
       coeff_succ_X_mul, coeff_mk]
@@ -79,6 +79,51 @@ theorem kernel_mul_differences (n : ℕ) :
     kernel * differences n = (1 + X) * rowsC n := by
   unfold differences
   rw [← mul_assoc, kernel_mul_one_sub_X]
+
+end KurkovRows
+
+
+namespace KurkovRows
+
+open PowerSeries
+open OMA.S_oeis_a006351
+open scoped BigOperators
+
+noncomputable def rowsB (n : ℕ) : PowerSeries ℚ :=
+  PowerSeries.mk fun k => A379459 n k / (k.factorial : ℚ)
+
+theorem kernel_expanded : kernel = 1 + C 2 * X * rowsC 0 := by
+  ext k
+  cases k with
+  | zero =>
+    simp [kernel, add_mul, mul_assoc, rowsC, A379460]
+  | succ k =>
+    simp [kernel, add_mul, mul_assoc, rowsC, A379460, coeff_succ_X_mul,
+      coeff_C_mul, coeff_one]
+
+theorem kernel_rowsB_coeff (n k : ℕ) :
+    coeff (k + 1) (kernel * rowsB n) =
+      coeff (k + 1) (rowsB n) + 2 * ∑ j ∈ Finset.range (k + 1), coeff j (rowsB n) := by
+  have h :
+      kernel * rowsB n = rowsB n + C 2 * (X * (rowsB n * rowsC 0)) := by
+    rw [kernel_expanded]
+    ring
+  rw [h, map_add, coeff_C_mul, coeff_succ_X_mul, coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ]
+  simp [rowsC, A379460]
+
+theorem rowsB_step (n : ℕ) :
+    rowsB (n + 1) = (kernel * rowsB n).derivativeFun := by
+  ext k
+  change coeff k (rowsB (n + 1)) = coeff k (derivative ℚ (kernel * rowsB n))
+  rw [coeff_derivative, kernel_rowsB_coeff]
+  simp only [rowsB, coeff_mk, A379459]
+  have hk : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_ne_zero k)
+  have hs : (k : ℚ) + 1 ≠ 0 := by positivity
+  rw [Nat.factorial_succ]
+  push_cast
+  field_simp
+  <;> ring
 
 end KurkovRows
 
@@ -148,4 +193,95 @@ theorem egf_differential_equation :
         ring
 
 end KurkovEGF
+
+
+
+namespace KurkovProof
+
+open PowerSeries
+open OMA.S_oeis_a006351
+open KurkovScratch KurkovRows KurkovEGF
+
+theorem egf_ode : egf.derivativeFun = kernel.subst egf := by
+  have hsub := HasSubst.of_constantCoeff_zero' egf_zero
+  have h : 1 - egf ≠ 0 := by
+    intro hz
+    have hc := congrArg (fun f : PowerSeries ℚ => f.constantCoeff) hz
+    simp [egf_zero] at hc
+  apply mul_right_cancel₀ h
+  have hs := congrArg (PowerSeries.subst egf) kernel_mul_one_sub_X
+  have hs' : (kernel.subst egf) * (1 - egf) = 1 + egf := by
+    simpa only [subst_mul hsub, subst_add hsub, subst_sub hsub, subst_X hsub,
+      ← coe_substAlgHom hsub, map_one] using hs
+  rw [hs']
+  change derivative ℚ egf * (1 - egf) = 1 + egf
+  linear_combination egf_differential_equation
+
+theorem subst_constant (f : PowerSeries ℚ) :
+    (f.subst egf).constantCoeff = f.constantCoeff := by
+  have hsub := HasSubst.of_constantCoeff_zero' egf_zero
+  have hf : (f - C f.constantCoeff).constantCoeff = 0 := by simp
+  have h := constantCoeff_subst_eq_zero egf_zero hf
+  rw [subst_sub hsub, map_sub, subst_C] at h
+  simpa using sub_eq_zero.mp h
+
+theorem jets_iterate (n : ℕ) :
+    jets egf n = (derivativeFun (R := ℚ))^[n + 1] egf := by
+  induction n with
+  | zero => simp [jets]
+  | succ n ih => rw [jets, ih, Function.iterate_succ_apply']
+
+theorem differences_transport (n : ℕ) : differences n = transport kernel n := by
+  induction n with
+  | zero => exact differences_zero
+  | succ n ih => rw [differences_step, transport, ← ih, kernel_mul_differences]
+
+theorem rowsB_zero : rowsB 0 = transport kernel 1 := by
+  ext k
+  change coeff k (rowsB 0) = coeff k (derivative ℚ (kernel * 1))
+  rw [mul_one, coeff_derivative, kernel_expanded]
+  simp only [map_add, coeff_one, Nat.succ_ne_zero, if_false, zero_add, coeff_succ_X_mul,
+    coeff_mul_X_pow, mul_assoc, coeff_C_mul, rowsC, coeff_mk, A379460, mul_one,
+    rowsB, A379459, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  have h : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_ne_zero k)
+  field_simp
+
+theorem rowsB_transport (n : ℕ) : rowsB n = transport kernel (n + 1) := by
+  induction n with
+  | zero => exact rowsB_zero
+  | succ n ih =>
+    rw [rowsB_step, transport, ih]
+
+theorem row_value (n : ℕ) :
+    (transport kernel n).constantCoeff = (a (n + 1) : ℚ) := by
+  have h := congrArg (fun f : PowerSeries ℚ => f.constantCoeff)
+    (jets_eq egf kernel egf_zero egf_ode n)
+  have hc : kernel.constantCoeff = 1 := by
+    simp [kernel, rowsC, A379460, ← coeff_zero_eq_constantCoeff_apply]
+  rw [jets_iterate, subst_constant, map_mul, hc, one_mul] at h
+  have hd := constantCoeff_iterate_derivative egf (n + 1)
+  change ((derivativeFun (R := ℚ))^[n + 1] egf).constantCoeff =
+    ((n + 1).factorial : ℚ) * coeff (n + 1) egf at hd
+  rw [hd] at h
+  rw [← h]
+  simp only [egf, coeff_mk]
+  have hf : ((n + 1).factorial : ℚ) ≠ 0 := by
+    exact_mod_cast (Nat.factorial_ne_zero (n + 1))
+  field_simp
+
+theorem solution_body (n : ℕ) (hn : 1 < n) :
+    A379459 (n - 2) 0 = (a n : ℚ) ∧ A379460 (n - 1) 0 = a n := by
+  have hB := congrArg (fun f : PowerSeries ℚ => f.constantCoeff)
+    (rowsB_transport (n - 2))
+  have hC := congrArg (fun f : PowerSeries ℚ => f.constantCoeff)
+    (differences_transport (n - 1))
+  rw [row_value, show n - 2 + 1 + 1 = n by omega] at hB
+  rw [row_value, show n - 1 + 1 = n by omega] at hC
+  refine ⟨?_, ?_⟩
+  · simpa [rowsB, ← coeff_zero_eq_constantCoeff_apply] using hB
+  · have hh : (A379460 (n - 1) 0 : ℚ) = (a n : ℚ) := by
+      simpa [differences, rowsC, ← coeff_zero_eq_constantCoeff_apply, sub_mul] using hC
+    exact_mod_cast hh
+
+end KurkovProof
 
