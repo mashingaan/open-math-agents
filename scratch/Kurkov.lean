@@ -194,7 +194,7 @@ theorem egf_ode : egf.derivativeFun = kernel.subst egf := by
 theorem subst_constant (f : PS) :
     constantCoeff (f.subst egf) = f.constantCoeff := by
   have hsub := HasSubst.of_constantCoeff_zero' egf_zero
-  have h := constantCoeff_subst_eq_zero egf_zero (f - C f.constantCoeff) hf
+  have h := constantCoeff_subst_eq_zero egf_zero (f - C f.constantCoeff) (by simp)
   change constantCoeff ((f - C f.constantCoeff).subst egf) = 0 at h
   rw [subst_sub hsub, map_sub, subst_C] at h
   change constantCoeff (f.subst egf) -
@@ -258,6 +258,7 @@ theorem solution_body (n : ℕ) (hn : 1 < n) :
 end Kurkov
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a006351.main := Kurkov.solution_body
+
 
 
 
