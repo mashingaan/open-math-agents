@@ -42,7 +42,7 @@ noncomputable def differences (n : ℕ) : PS :=
 theorem differences_step (n : ℕ) :
     differences (n + 1) = ((1 + X) * rowsC n).derivativeFun := by
   ext k
-  unfold derivativeFun
+  change _ = coeff k (derivative ℚ ((1 + X) * rowsC n))
   rw [coeff_derivative]
   cases k with
   | zero =>
@@ -100,7 +100,7 @@ theorem kernel_rowsB_coeff (n k : ℕ) :
 theorem rowsB_step (n : ℕ) :
     rowsB (n + 1) = (kernel * rowsB n).derivativeFun := by
   ext k
-  unfold derivativeFun
+  change _ = coeff k (derivative ℚ (kernel * rowsB n))
   rw [coeff_derivative, kernel_rowsB_coeff]
   simp only [rowsB, coeff_mk, A379459]
   rw [Nat.factorial_succ]
@@ -208,7 +208,8 @@ theorem differences_transport (n : ℕ) : differences n = transport kernel n := 
 
 theorem rowsB_zero : rowsB 0 = transport kernel 1 := by
   ext k
-  simp only [transport, mul_one, derivativeFun]
+  change _ = coeff k (derivative ℚ (kernel * 1))
+  rw [mul_one]
   rw [coeff_derivative, kernel_expanded]
   simp only [map_add, coeff_one, Nat.succ_ne_zero, if_false, zero_add, coeff_succ_X_mul,
     coeff_mul_X_pow, mul_assoc, coeff_C_mul, rowsC, coeff_mk, A379460, mul_one,
@@ -257,6 +258,7 @@ theorem solution_body (n : ℕ) (hn : 1 < n) :
 end Kurkov
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a006351.main := Kurkov.solution_body
+
 
 
 
