@@ -34,7 +34,7 @@ theorem coeff_mul_of_unequal_powers {R : Type*} [CommRing R] (t : R)
     (((X : Polynomial R) ^ m + C t * U) * (X ^ n + C t * V)).coeff m =
       t * V.coeff 0 := by
   have hc : C t * C t = (0 : Polynomial R) := by
-    rw [← map_mul, ht, map_zero]
+    rw [← map_mul (C : R →+* Polynomial R), ht, map_zero]
   have hprod :
       ((X : Polynomial R) ^ m + C t * U) * (X ^ n + C t * V) =
         X ^ (m + n) + X ^ m * (C t * V) + X ^ n * (C t * U) := by
@@ -43,7 +43,7 @@ theorem coeff_mul_of_unequal_powers {R : Type*} [CommRing R] (t : R)
       _ = X ^ m * X ^ n + X ^ m * (C t * V) + X ^ n * (C t * U) +
           (C t * C t) * (U * V) := by ring
       _ = _ := by simp [hc]
-  have hpow : m + n ≠ m := by omega
+  have hpow : m ≠ m + n := by omega
   rw [hprod, coeff_add, coeff_add, coeff_X_pow, coeff_X_pow_mul', coeff_X_pow_mul']
   simp [hpow, Nat.not_le_of_lt hmn, coeff_C_mul]
 
@@ -56,12 +56,12 @@ theorem eq_exponents_of_mul_eq_pow {R : Type*} [CommRing R] (t : R)
       X ^ (m + n)) : m = n := by
   rcases lt_trichotomy m n with hmn | heq | hnm
   · have hc := coeff_mul_of_unequal_powers t ht U V hmn
-    rw [h, coeff_X_pow, if_neg (by omega : m + n ≠ m)] at hc
+    rw [h, coeff_X_pow, if_neg (by omega : m ≠ m + n)] at hc
     exact (hV hc.symm).elim
   · exact heq
   · have hc := coeff_mul_of_unequal_powers t ht V U hnm
     rw [mul_comm (X ^ n + C t * V), h, coeff_X_pow,
-      if_neg (by omega : m + n ≠ n)] at hc
+      if_neg (by omega : n ≠ m + n)] at hc
     exact (hU hc.symm).elim
 
 end Apery
@@ -72,3 +72,4 @@ end Apery
 #print axioms Apery.coeff_mul_of_unequal_powers
 
 #print axioms Apery.eq_exponents_of_mul_eq_pow
+
