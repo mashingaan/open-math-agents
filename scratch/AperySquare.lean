@@ -47,9 +47,28 @@ theorem coeff_mul_of_unequal_powers {R : Type*} [CommRing R] (t : R)
   rw [hprod, coeff_add, coeff_add, coeff_X_pow, coeff_X_pow_mul', coeff_X_pow_mul']
   simp [hpow, Nat.not_le_of_lt hmn, coeff_C_mul]
 
+open Polynomial in
+/-- A pure-power product with two nonzero constant perturbations has equal exponents. -/
+theorem eq_exponents_of_mul_eq_pow {R : Type*} [CommRing R] (t : R)
+    (ht : t * t = 0) (U V : Polynomial R) {m n : ℕ}
+    (hU : t * U.coeff 0 ≠ 0) (hV : t * V.coeff 0 ≠ 0)
+    (h : ((X : Polynomial R) ^ m + C t * U) * (X ^ n + C t * V) =
+      X ^ (m + n)) : m = n := by
+  rcases lt_trichotomy m n with hmn | heq | hnm
+  · have hc := coeff_mul_of_unequal_powers t ht U V hmn
+    rw [h, coeff_X_pow, if_neg (by omega : m + n ≠ m)] at hc
+    exact (hV hc.symm).elim
+  · exact heq
+  · have hc := coeff_mul_of_unequal_powers t ht V U hnm
+    rw [mul_comm (X ^ n + C t * V), h, coeff_X_pow,
+      if_neg (by omega : m + n ≠ n)] at hc
+    exact (hU hc.symm).elim
+
 end Apery
 
 
 #print axioms Apery.square_products_cross_nonzero
 
 #print axioms Apery.coeff_mul_of_unequal_powers
+
+#print axioms Apery.eq_exponents_of_mul_eq_pow
