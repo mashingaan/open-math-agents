@@ -28,3 +28,5 @@ theorem square_products_cross_nonzero {p : ℕ} [Fact (Nat.Prime p)]
 
 end Apery
 
+
+#print axioms Apery.square_products_cross_nonzero
