@@ -43,9 +43,9 @@ theorem coeff_mul_of_unequal_powers {R : Type*} [CommRing R] (t : R)
       _ = X ^ m * X ^ n + X ^ m * (C t * V) + X ^ n * (C t * U) +
           (C t * C t) * (U * V) := by ring
       _ = _ := by simp [hc]
-  have hpow : m ≠ m + n := by omega
+  have hn : n ≠ 0 := by omega
   rw [hprod, coeff_add, coeff_add, coeff_X_pow, coeff_X_pow_mul', coeff_X_pow_mul']
-  simp [hpow, Nat.not_le_of_lt hmn, coeff_C_mul]
+  simp [hn, Nat.not_le_of_lt hmn, coeff_C_mul]
 
 open Polynomial in
 /-- A pure-power product with two nonzero constant perturbations has equal exponents. -/
