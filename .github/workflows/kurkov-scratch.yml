@@ -1,5 +1,6 @@
 name: Apery Lean scratch
 on:
+  workflow_dispatch:
   push:
     branches: [apery-lean-check]
 permissions:
@@ -26,3 +27,4 @@ jobs:
         working-directory: fc
         run: |
           lake env lean ../scratch/AperySquare.lean
+
