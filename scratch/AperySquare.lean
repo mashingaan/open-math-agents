@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.Tactic
+import Mathlib.Algebra.Polynomial.Coeff
 
 namespace Apery
 
@@ -26,7 +27,29 @@ theorem square_products_cross_nonzero {p : ℕ} [Fact (Nat.Prime p)]
     rw [← pow_two, div_pow, heq, neg_div, div_self (pow_ne_zero _ (mul_ne_zero hu hv))]
   exact (ZMod.exists_sq_eq_neg_one_iff.mp hs) hp
 
+open Polynomial in
+/-- The coefficient of the smaller exponent detects unequal orders over a square-zero ideal. -/
+theorem coeff_mul_of_unequal_powers {R : Type*} [CommRing R] (t : R)
+    (ht : t * t = 0) (U V : Polynomial R) {m n : ℕ} (hmn : m < n) :
+    (((X : Polynomial R) ^ m + C t * U) * (X ^ n + C t * V)).coeff m =
+      t * V.coeff 0 := by
+  have hc : C t * C t = (0 : Polynomial R) := by
+    rw [← map_mul, ht, map_zero]
+  have hprod :
+      ((X : Polynomial R) ^ m + C t * U) * (X ^ n + C t * V) =
+        X ^ (m + n) + X ^ m * (C t * V) + X ^ n * (C t * U) := by
+    rw [pow_add]
+    calc
+      _ = X ^ m * X ^ n + X ^ m * (C t * V) + X ^ n * (C t * U) +
+          (C t * C t) * (U * V) := by ring
+      _ = _ := by simp [hc]
+  have hpow : m + n ≠ m := by omega
+  rw [hprod, coeff_add, coeff_add, coeff_X_pow, coeff_X_pow_mul', coeff_X_pow_mul']
+  simp [hpow, Nat.not_le_of_lt hmn, coeff_C_mul]
+
 end Apery
 
 
 #print axioms Apery.square_products_cross_nonzero
+
+#print axioms Apery.coeff_mul_of_unequal_powers
