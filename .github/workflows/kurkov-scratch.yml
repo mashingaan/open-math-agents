@@ -1,7 +1,7 @@
-name: Kurkov Lean scratch
+name: Apery Lean scratch
 on:
   push:
-    branches: [kurkov-lean-check]
+    branches: [apery-lean-check]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,6 @@ jobs:
         with:
           sparse-checkout: |
             scratch
-            statements/oeis-a006351.lean
           sparse-checkout-cone-mode: false
       - name: Prepare pinned Lean
         run: |
@@ -26,6 +25,4 @@ jobs:
       - name: Check scratch proof
         working-directory: fc
         run: |
-          cp ../statements/oeis-a006351.lean KurkovStatement.lean
-          lake env lean -o KurkovStatement.olean KurkovStatement.lean
-          LEAN_PATH=".:$(lake env printenv LEAN_PATH)" lake env lean ../scratch/Kurkov.lean
+          lake env lean ../scratch/AperySquare.lean
